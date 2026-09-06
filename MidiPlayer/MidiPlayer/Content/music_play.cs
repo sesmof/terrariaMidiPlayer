@@ -66,23 +66,35 @@ namespace Skil.Content
         public static GetSetReset<int> SongIndex = new GetSetReset<int>(13, 13);
         public static GetSetReset<bool> LoopPlay = new GetSetReset<bool>(true, true);
 
-        // 修改1: 将显示特效逻辑改为 bool 开关
         public static GetSetReset<bool> ShowVisuals = new GetSetReset<bool>(true, true);
 
         public static GetSetReset<float> SemitoneShift = new GetSetReset<float>(0f, 0f);
         public static GetSetReset<float> CustomBPM = new GetSetReset<float>(0f, 0f); // 0表示默认
 
-        // 修改2: 增加各个乐器的单独快捷开关
         public static GetSetReset<bool> EnableHarp = new GetSetReset<bool>(true, true);
         public static GetSetReset<bool> EnableGuitar = new GetSetReset<bool>(true, true);
         public static GetSetReset<bool> EnableBell = new GetSetReset<bool>(true, true);
         public static GetSetReset<bool> EnableRainSong = new GetSetReset<bool>(true, true);
         public static GetSetReset<bool> EnableDrum = new GetSetReset<bool>(true, true);
 
+        // 新增：用于存储玩家自定义的 MIDI 文件夹绝对路径
+        public static GetSetReset<string> CustomSongsPath = new GetSetReset<string>("", "");
+
         private static int _currentSongIdx = -1;
         private static List<TrackPlayerState> _activeTracks = new List<TrackPlayerState>();
 
-        private static string SongsDirPath => Path.Combine(Main.SavePath, "MidiSongs");
+        // 修改：动态判断使用自定义路径还是默认路径
+        private static string SongsDirPath
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(CustomSongsPath.val))
+                {
+                    return CustomSongsPath.val;
+                }
+                return Path.Combine(Main.SavePath, "MidiSongs");
+            }
+        }
 
         public static List<CommandObject> GetCO()
         {
@@ -94,7 +106,6 @@ namespace Skil.Content
                 .SkilCMDBuild("visuals", ShowVisuals)
                 .SkilCMDBuild("semitone", SemitoneShift)
                 .SkilCMDBuild("bpm", CustomBPM)
-                // 注册新乐器开关到指令
                 .SkilCMDBuild("harp", EnableHarp)
                 .SkilCMDBuild("guitar", EnableGuitar)
                 .SkilCMDBuild("bell", EnableBell)
@@ -107,21 +118,22 @@ namespace Skil.Content
         {
             return new List<UIElement>()
             {
-                UIBuild.get1(Enable, LoopPlay, (s) => bool.Parse(s), "<bool> 自动循环播放 MIDI 曲目", "Images/Extra_19", "MIDI多轨播放器-总开关"),
-                
-                // 将特效按钮改为 get2 布尔开关
-                UIBuild.get2(ShowVisuals, "<bool> 乐器特效开关 (显示悬浮乐器及粒子)", "Images/Extra_19", "MIDI乐器特效开关"),
-                
-                // 新增五个乐器的单独控制 UI
-                UIBuild.get2(EnableDrum, "<bool> 启用/静音 鼓声 (Drum) 音轨", "Images/Extra_19", "音轨开关 - 鼓声 (Drum)"),
-                UIBuild.get2(EnableGuitar, "<bool> 启用/静音 吉他 (Guitar) 音轨", "Images/Extra_19", "音轨开关 - 吉他 (Guitar)"),
-                UIBuild.get2(EnableBell, "<bool> 启用/静音 铃铛 (Bell) 音轨", "Images/Extra_19", "音轨开关 - 铃铛 (Bell)"),
-                UIBuild.get2(EnableRainSong, "<bool> 启用/静音 雨歌 (Rain Song) 音轨", "Images/Extra_19", "音轨开关 - 雨歌 (Rain Song)"),
-                UIBuild.get2(EnableHarp, "<bool> 启用/静音 竖琴 (Harp) 音轨", "Images/Extra_19", "音轨开关 - 竖琴 (Harp)"),
+                UIBuild.get1(Enable, LoopPlay, (s) => bool.Parse(s), "<bool> 自动循环播放 MIDI 曲目 (Auto Loop MIDI Tracks)", "Images/Extra_19", "MIDI多轨播放器-总开关 (MIDI Multitrack Player - Main Switch)"),
 
-                UIBuild.get6(SongIndex, int.Parse, "<int> 播放歌曲序号", "Images/Extra_19", "MIDI歌曲序号"),
-                UIBuild.get6(SemitoneShift, (s) => float.Parse(s, CultureInfo.InvariantCulture), "<float> 全局半音偏移调整", "Images/Extra_19", "MIDI半音调整"),
-                UIBuild.get6(CustomBPM, (s) => float.Parse(s, CultureInfo.InvariantCulture), "<float> 自定义 BPM (0为默认)", "Images/Extra_19", "MIDI速度BPM")
+                UIBuild.get2(ShowVisuals, "<bool> 乐器特效开关 (显示悬浮乐器及粒子) (Instrument Visual Effects (Show Floating Instruments & Particles))", "Images/Extra_19", "MIDI乐器特效开关 (MIDI Instrument VFX Switch)"),
+
+                UIBuild.get2(EnableDrum, "<bool> 启用/静音 鼓声 (Drum) 音轨 (Enable/Mute Drum Track)", "Images/Extra_19", "音轨开关 - 鼓声 (Track Switch - Drum)"),
+                UIBuild.get2(EnableGuitar, "<bool> 启用/静音 吉他 (Guitar) 音轨 (Enable/Mute Guitar Track)", "Images/Extra_19", "音轨开关 - 吉他 (Track Switch - Guitar)"),
+                UIBuild.get2(EnableBell, "<bool> 启用/静音 铃铛 (Bell) 音轨 (Enable/Mute Bell Track)", "Images/Extra_19", "音轨开关 - 铃铛 (Track Switch - Bell)"),
+                UIBuild.get2(EnableRainSong, "<bool> 启用/静音 雨歌 (Rain Song) 音轨 (Enable/Mute Rain Song Track)", "Images/Extra_19", "音轨开关 - 雨歌 (Track Switch - Rain Song)"),
+                UIBuild.get2(EnableHarp, "<bool> 启用/静音 竖琴 (Harp) 音轨 (Enable/Mute Harp Track)", "Images/Extra_19", "音轨开关 - 竖琴 (Track Switch - Harp)"),
+
+                UIBuild.get6(SongIndex, int.Parse, "<int> 播放歌曲序号 (Play Song Index)", "Images/Extra_19", "MIDI歌曲序号 (MIDI Song Index)"),
+                UIBuild.get6(SemitoneShift, (s) => float.Parse(s, CultureInfo.InvariantCulture), "<float> 全局半音偏移调整 (Global Semitone Shift)", "Images/Extra_19", "MIDI半音调整 (MIDI Semitone Adjustment)"),
+                UIBuild.get6(CustomBPM, (s) => float.Parse(s, CultureInfo.InvariantCulture), "<float> 自定义 BPM (0为默认) (Custom BPM (0 for default))", "Images/Extra_19", "MIDI速度BPM (MIDI Speed BPM)"),
+                
+                // 新增：自定义路径的 UI 输入框
+                UIBuild.get6(CustomSongsPath, (s) => s, "<string> 自定义 MIDI 文件夹绝对路径 (留空使用默认) (Custom MIDI Folder Absolute Path (Leave blank for default))", "Images/Extra_19", "MIDI文件夹路径 (MIDI Folder Path)")
             };
         }
 
@@ -199,7 +211,6 @@ namespace Skil.Content
 
                 if (state.FrameTimer >= targetDelay)
                 {
-                    // 在执行播放前，判断该乐器的开关是否处于开启状态
                     if (state.IsDrum)
                     {
                         if (EnableDrum.val)
@@ -354,35 +365,29 @@ namespace Skil.Content
             PerformInstrumentVisualEffects(player, ITEM_ID_DRUMSTICK);
         }
 
-        /// <summary>
-        /// 核心视觉特效：平稳的头顶扇形乐器悬浮贴图 + 同步生成的 7 号 Particle 粒子
-        /// </summary>
         private static void PerformInstrumentVisualEffects(Player player, int itemId)
         {
             if (player == null || !player.active || player.dead) return;
-            // 判断修改为对 bool 进行读取
+
             if (!ShowVisuals.val) return;
 
             Vector2 baseHeadPos = player.Center + new Vector2(0f, -38f);
             Vector2 offset = GetInstrumentFanOffset(itemId);
 
-            // 1. 计算带有随机抖动的最终目标坐标（作为起点）
             Vector2 shakeOffset = new Vector2(Main.rand.NextFloat() * 3f - 1.5f, Main.rand.NextFloat() * 3f - 1.5f);
             Vector2 finalPos = baseHeadPos + offset + shakeOffset;
 
-            // 粒子特效 1：物品悬浮贴图
             ParticleOrchestrator.RequestParticleSpawn(
-                clientOnly: false, // 允许服务器广播给所有联机玩家
+                clientOnly: false,
                 ParticleOrchestraType.ItemTransfer,
                 new ParticleOrchestraSettings
                 {
-                    PositionInWorld = finalPos,    // 起点：设为抖动后的精准坐标
-                    MovementVector = Vector2.Zero, // 终点偏移量：必须为零！这样终点就等于起点，实现原地定点静止
-                    UniqueInfoPiece = itemId       // 传入物品ID，渲染对应的乐器贴图
+                    PositionInWorld = finalPos,
+                    MovementVector = Vector2.Zero,
+                    UniqueInfoPiece = itemId
                 }
             );
 
-            // 粒子特效 2：参考 skil22 的方式，使用 ParticleOrchestrator 真正生成 7 号 Particle 粒子
             Vector2 particleVel = new Vector2(Main.rand.NextFloat() * 2f - 1f, Main.rand.NextFloat() * 1f - 1.5f);
             ParticleOrchestrator.RequestParticleSpawn(
                 clientOnly: false,
@@ -391,29 +396,25 @@ namespace Skil.Content
                 {
                     PositionInWorld = finalPos,
                     MovementVector = particleVel,
-                    UniqueInfoPiece = 1000 // 默认按 1.0 比例缩放 (scale * 1000f)
+                    UniqueInfoPiece = 1000
                 }
             );
         }
 
-        /// <summary>
-        /// 定义头顶扇形排列的精确坐标偏移（已扩大间距）：
-        /// 最左边：铃铛 | 左边：Guitar | 中间：竖琴 | 右边：鼓 | 最右边：雨歌
-        /// </summary>
         private static Vector2 GetInstrumentFanOffset(int itemId)
         {
-            if (itemId == ITEM_ID_BELL)        // 最左边：铃铛
+            if (itemId == ITEM_ID_BELL)
                 return new Vector2(-80f, -10f);
-            if (itemId == ITEM_ID_THE_AXE)      // 左边：Guitar
+            if (itemId == ITEM_ID_THE_AXE)
                 return new Vector2(-40f, -22f);
-            if (itemId == ITEM_ID_HARP)        // 中间：竖琴
+            if (itemId == ITEM_ID_HARP)
                 return new Vector2(0f, -32f);
-            if (itemId == ITEM_ID_DRUMSTICK)   // 右边：鼓
+            if (itemId == ITEM_ID_DRUMSTICK)
                 return new Vector2(40f, -22f);
-            if (itemId == ITEM_ID_RAIN_SONG)   // 最右边：雨歌
+            if (itemId == ITEM_ID_RAIN_SONG)
                 return new Vector2(80f, -10f);
 
-            return new Vector2(0f, -32f); // 默认兜底：中间
+            return new Vector2(0f, -32f);
         }
 
         private static int GetItemIdForInstrument(InstrumentType type)
