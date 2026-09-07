@@ -1,3 +1,6 @@
+# 0.
+先安装
+https://github.com/github-user-64/tPlainModLoader
 # 1.
 请打开MIDItoJSON.py手动更改 的outputdir 和 midipath
 # 2.
