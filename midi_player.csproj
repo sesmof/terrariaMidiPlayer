@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <Import Project="ConfigPublic.targets" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Library</OutputType>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <PlatformTarget>x86</PlatformTarget>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>midi_player</RootNamespace>
+    <AssemblyName>midi_player</AssemblyName>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <ProjectGuid>{1A1E7C71-F0BF-4416-9534-3046928F3784}</ProjectGuid>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <OutputPath>$(tPMLOutPathMod)\midi_player\</OutputPath>
+    <Optimize>false</Optimize>
+    <DebugType>full</DebugType>
+    <WarningLevel>4</WarningLevel>
+    <ErrorReport>prompt</ErrorReport>
+    <DebugSymbols>true</DebugSymbols>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Command.cs" />
+    <Compile Include="Content\music_play.cs" />
+    <Compile Include="Content\Uicontrol.cs" />
+    <Compile Include="Content\UI\UIItemButton.cs" />
+    <Compile Include="Content\UI\UIItemMouseText.cs" />
+    <Compile Include="Content\UI\UIItemSwitchBind.cs" />
+    <Compile Include="Content\UI\UIItemTextBoxAButtonBind.cs" />
+    <Compile Include="Content\UI\UIItemTextBoxASwitchBind.cs" />
+    <Compile Include="Content\UI\UIItemTextBoxBind.cs" />
+    <Compile Include="Content\UI\UITextBoxBind.cs" />
+    <Compile Include="Content\UI\UITextButton.cs" />
+    <Compile Include="SettingUI.cs" />
+    <Compile Include="Utils\BindUIAVal.cs" />
+    <Compile Include="Utils\CommandHRA.cs" />
+    <Compile Include="Utils\CommandString.cs" />
+    <Compile Include="Utils\CommandVariable.cs" />
+    <Compile Include="Utils\GetSetReset.cs" />
+    <Compile Include="Utils\quickBuild\CommandBuild.cs" />
+    <Compile Include="Utils\quickBuild\UIBuild.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="loadConfig.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="info.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="ico.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
