@@ -12,25 +12,22 @@ GAME_FPS = 60          # Terraria 游戏帧率
 DRUM_CHANNEL = 9       # GM 鼓组通道
 
 
-
-
-
 def get_instrument_type(program_id):
     """
     根据 General MIDI (GM) Program Change 编号分配到 Terraria 对应的乐器轨
     harp rain_song guitar bell drums None
     """
-    harp="harp";guitar="guitar";bell="bell";rain_song="rain_song";none=None
+    harp = "harp"; guitar = "guitar"; bell = "bell"; rain_song = "rain_song"; none = None
     if 0 <= program_id <= 15:
         return harp          # 竖琴 / 钢琴类 (508)  -竖琴
     elif 16 <= program_id <= 23:
-        return harp    # 雨歌吉他 / 风琴类 (4057)   -雨哥
+        return harp          # 雨歌吉他 / 风琴类 (4057)   -雨哥
     elif 24 <= program_id <= 39:
-        return guitar       # 斧吉他 / 吉他/贝斯类 (1305)  -电吉他
+        return guitar        # 斧吉他 / 吉他/贝斯类 (1305)  -电吉他
     elif program_id in (8, 9, 10, 11, 14, 98, 108, 112):
         return bell          # 铃铛 / 钟琴打击乐 (507)      -铃铛
     elif 40 <= program_id <= 55:
-        return bell     # 弦乐 / 弦乐合奏类 (4057)       -雨哥
+        return bell          # 弦乐 / 弦乐合奏类 (4057)       -雨哥
     elif 56 <= program_id <= 79:
         return harp          # 铜管 / 木管类 (508)          -竖琴
     else:
@@ -274,14 +271,7 @@ def process_and_export_tracks(midi_path, output_dir, song_id=13, max_notes_per_f
         last_frame = 0
 
         for current_frame in sorted(buckets.keys()):
-            pitches_in_frame = sorted(buckets[current_frame])
-
-            # 防爆音限制
-            if len(pitches_in_frame) > max_notes_per_frame:
-                selected = [pitches_in_frame[0], pitches_in_frame[-1]]
-            else:
-                selected = pitches_in_frame
-
+            selected = sorted(buckets[current_frame])
             delay = current_frame - last_frame
 
             for idx, p_val in enumerate(selected):
@@ -333,14 +323,11 @@ def process_and_export_tracks(midi_path, output_dir, song_id=13, max_notes_per_f
 
 if __name__ == "__main__":
     process_and_export_tracks(
-        midi_path=r"C:\Users\sesmof\Downloads\King Crimson — Moonchild [MIDIfind.com].mid",
+        midi_path=r"C:\Users\sesmof\Downloads\th06_15 (3).mid",
         output_dir=r"C:\Users\sesmof\Documents\My Games\Terraria\MidiSongs",
-        song_id=67 ,
+        song_id=10001,
         max_notes_per_frame=3
     )
-
-
-
-
-
-
+    
+    
+    
