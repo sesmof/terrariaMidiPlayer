@@ -1,3 +1,5 @@
+
+using HackerBlueprint.Utils.quickBuild;
 using CommandHelp;
 using Microsoft.Xna.Framework;
 using Skil.Utils;
@@ -69,7 +71,7 @@ namespace Skil.Content
         public static GetSetReset<bool> ShowVisuals = new GetSetReset<bool>(true, true);
 
         public static GetSetReset<float> SemitoneShift = new GetSetReset<float>(0f, 0f);
-        public static GetSetReset<float> CustomBPM = new GetSetReset<float>(0f, 0f); // 0表示默认
+        public static GetSetReset<float> CustomBPM = new GetSetReset<float>(0f, 0f);
 
         public static GetSetReset<bool> EnableHarp = new GetSetReset<bool>(true, true);
         public static GetSetReset<bool> EnableGuitar = new GetSetReset<bool>(true, true);
@@ -77,13 +79,11 @@ namespace Skil.Content
         public static GetSetReset<bool> EnableRainSong = new GetSetReset<bool>(true, true);
         public static GetSetReset<bool> EnableDrum = new GetSetReset<bool>(true, true);
 
-        // 新增：用于存储玩家自定义的 MIDI 文件夹绝对路径
         public static GetSetReset<string> CustomSongsPath = new GetSetReset<string>("", "");
 
         private static int _currentSongIdx = -1;
         private static List<TrackPlayerState> _activeTracks = new List<TrackPlayerState>();
 
-        // 修改：动态判断使用自定义路径还是默认路径
         private static string SongsDirPath
         {
             get
@@ -92,6 +92,7 @@ namespace Skil.Content
                 {
                     return CustomSongsPath.val;
                 }
+
                 return Path.Combine(Main.SavePath, "MidiSongs");
             }
         }
@@ -131,8 +132,7 @@ namespace Skil.Content
                 UIBuild.get6(SongIndex, int.Parse, "<int> 播放歌曲序号 (Play Song Index)", "Images/Extra_19", "MIDI歌曲序号 (MIDI Song Index)"),
                 UIBuild.get6(SemitoneShift, (s) => float.Parse(s, CultureInfo.InvariantCulture), "<float> 全局半音偏移调整 (Global Semitone Shift)", "Images/Extra_19", "MIDI半音调整 (MIDI Semitone Adjustment)"),
                 UIBuild.get6(CustomBPM, (s) => float.Parse(s, CultureInfo.InvariantCulture), "<float> 自定义 BPM (0为默认) (Custom BPM (0 for default))", "Images/Extra_19", "MIDI速度BPM (MIDI Speed BPM)"),
-                
-                // 新增：自定义路径的 UI 输入框
+
                 UIBuild.get6(CustomSongsPath, (s) => s, "<string> 自定义 MIDI 文件夹绝对路径 (留空使用默认) (Custom MIDI Folder Absolute Path (Leave blank for default))", "Images/Extra_19", "MIDI文件夹路径 (MIDI Folder Path)")
             };
         }
@@ -179,6 +179,7 @@ namespace Skil.Content
             foreach (var trackState in _activeTracks)
             {
                 bool finished = ProcessSingleTrack(player, trackState);
+
                 if (!finished)
                 {
                     allFinished = false;
@@ -191,19 +192,23 @@ namespace Skil.Content
             }
         }
 
+        // 修改：移除单帧音符数量限制，允许同帧任意数量的音符连续演奏
         private static bool ProcessSingleTrack(Player player, TrackPlayerState state)
         {
-            if (state.Track == null || state.Track.Notes == null || state.Track.Notes.Count == 0) return true;
-            if (state.NoteIndex >= state.Track.Notes.Count) return true;
+            if (state.Track == null || state.Track.Notes == null || state.Track.Notes.Count == 0)
+                return true;
+
+            if (state.NoteIndex >= state.Track.Notes.Count)
+                return true;
 
             state.FrameTimer++;
-            int playedThisFrame = 0;
 
             while (state.NoteIndex < state.Track.Notes.Count)
             {
                 MidiNote nextNote = state.Track.Notes[state.NoteIndex];
 
                 int targetDelay = nextNote.delayFrames;
+
                 if (targetDelay > 0 && CustomBPM.val > 0f)
                 {
                     targetDelay = Math.Max(1, (int)Math.Round(targetDelay * (120f / CustomBPM.val)));
@@ -221,12 +226,24 @@ namespace Skil.Content
                     else
                     {
                         bool shouldPlay = false;
+
                         switch (state.InstType)
                         {
-                            case InstrumentType.Harp: shouldPlay = EnableHarp.val; break;
-                            case InstrumentType.TheAxe: shouldPlay = EnableGuitar.val; break;
-                            case InstrumentType.Bell: shouldPlay = EnableBell.val; break;
-                            case InstrumentType.RainSong: shouldPlay = EnableRainSong.val; break;
+                            case InstrumentType.Harp:
+                                shouldPlay = EnableHarp.val;
+                                break;
+
+                            case InstrumentType.TheAxe:
+                                shouldPlay = EnableGuitar.val;
+                                break;
+
+                            case InstrumentType.Bell:
+                                shouldPlay = EnableBell.val;
+                                break;
+
+                            case InstrumentType.RainSong:
+                                shouldPlay = EnableRainSong.val;
+                                break;
                         }
 
                         if (shouldPlay)
@@ -241,13 +258,13 @@ namespace Skil.Content
 
                     state.FrameTimer -= targetDelay;
                     state.NoteIndex++;
-                    playedThisFrame++;
 
-                    if (playedThisFrame >= 8) break;
-
+                    // 下一音符存在时间间隔时，等待下一帧继续播放。
+                    // delayFrames = 0 时，继续处理，允许同帧无限数量的和弦音符。
                     if (state.NoteIndex < state.Track.Notes.Count)
                     {
                         int nextTargetDelay = state.Track.Notes[state.NoteIndex].delayFrames;
+
                         if (nextTargetDelay > 0 && CustomBPM.val > 0f)
                         {
                             nextTargetDelay = Math.Max(1, (int)Math.Round(nextTargetDelay * (120f / CustomBPM.val)));
@@ -284,12 +301,14 @@ namespace Skil.Content
                 if (parsedTrack != null && parsedTrack.Notes.Count > 0)
                 {
                     var (instType, isDrum) = GetInstrumentTypeFromString(instStr, fileName);
+
                     _activeTracks.Add(new TrackPlayerState
                     {
                         Track = parsedTrack,
                         InstType = instType,
                         IsDrum = isDrum
                     });
+
                     Main.NewText($"[MIDI播放器] 已加载音轨: {fileName} ({parsedTrack.Notes.Count} 音符, 乐器: {instStr})", 100, 255, 100);
                 }
             }
@@ -300,30 +319,37 @@ namespace Skil.Content
             if (string.IsNullOrEmpty(instStr))
             {
                 string lowerName = fileName.ToLowerInvariant();
+
                 if (lowerName.Contains("drum")) return (InstrumentType.Harp, true);
                 if (lowerName.Contains("guitar")) return (InstrumentType.TheAxe, false);
                 if (lowerName.Contains("bell")) return (InstrumentType.Bell, false);
                 if (lowerName.Contains("rain_song")) return (InstrumentType.RainSong, false);
+
                 return (InstrumentType.Harp, false);
             }
 
             string lower = instStr.ToLowerInvariant();
+
             if (lower.Contains("drum"))
             {
                 return (InstrumentType.Harp, true);
             }
+
             if (lower == "guitar")
             {
                 return (InstrumentType.TheAxe, false);
             }
+
             if (lower == "bell")
             {
                 return (InstrumentType.Bell, false);
             }
+
             if (lower == "rain_song" || lower == "rainsong")
             {
                 return (InstrumentType.RainSong, false);
             }
+
             if (lower == "harp")
             {
                 return (InstrumentType.Harp, false);
@@ -355,6 +381,7 @@ namespace Skil.Content
 
             float safePitch = MathHelper.Clamp(drumPitch, -1f, 1f);
             float range = MathHelper.Clamp((safePitch + 1.0f) / 2.0f, 0.0f, 0.99f);
+
             player.PlayDrums(range);
 
             if (Main.netMode == 1)
@@ -374,7 +401,11 @@ namespace Skil.Content
             Vector2 baseHeadPos = player.Center + new Vector2(0f, -38f);
             Vector2 offset = GetInstrumentFanOffset(itemId);
 
-            Vector2 shakeOffset = new Vector2(Main.rand.NextFloat() * 3f - 1.5f, Main.rand.NextFloat() * 3f - 1.5f);
+            Vector2 shakeOffset = new Vector2(
+                Main.rand.NextFloat() * 3f - 1.5f,
+                Main.rand.NextFloat() * 3f - 1.5f
+            );
+
             Vector2 finalPos = baseHeadPos + offset + shakeOffset;
 
             ParticleOrchestrator.RequestParticleSpawn(
@@ -388,7 +419,11 @@ namespace Skil.Content
                 }
             );
 
-            Vector2 particleVel = new Vector2(Main.rand.NextFloat() * 2f - 1f, Main.rand.NextFloat() * 1f - 1.5f);
+            Vector2 particleVel = new Vector2(
+                Main.rand.NextFloat() * 2f - 1f,
+                Main.rand.NextFloat() * 1f - 1.5f
+            );
+
             ParticleOrchestrator.RequestParticleSpawn(
                 clientOnly: false,
                 (ParticleOrchestraType)7,
@@ -405,12 +440,16 @@ namespace Skil.Content
         {
             if (itemId == ITEM_ID_BELL)
                 return new Vector2(-80f, -10f);
+
             if (itemId == ITEM_ID_THE_AXE)
                 return new Vector2(-40f, -22f);
+
             if (itemId == ITEM_ID_HARP)
                 return new Vector2(0f, -32f);
+
             if (itemId == ITEM_ID_DRUMSTICK)
                 return new Vector2(40f, -22f);
+
             if (itemId == ITEM_ID_RAIN_SONG)
                 return new Vector2(80f, -10f);
 
@@ -421,11 +460,18 @@ namespace Skil.Content
         {
             switch (type)
             {
-                case InstrumentType.TheAxe: return ITEM_ID_THE_AXE;
-                case InstrumentType.Bell: return ITEM_ID_BELL;
-                case InstrumentType.RainSong: return ITEM_ID_RAIN_SONG;
+                case InstrumentType.TheAxe:
+                    return ITEM_ID_THE_AXE;
+
+                case InstrumentType.Bell:
+                    return ITEM_ID_BELL;
+
+                case InstrumentType.RainSong:
+                    return ITEM_ID_RAIN_SONG;
+
                 case InstrumentType.Harp:
-                default: return ITEM_ID_HARP;
+                default:
+                    return ITEM_ID_HARP;
             }
         }
 
@@ -467,6 +513,7 @@ namespace Skil.Content
             }
         }
 
+        // 网络同步部分保持原样
         private static void SendInstrumentNetworkHandshake(Player player, int itemId, float pitch)
         {
             try
@@ -492,15 +539,19 @@ namespace Skil.Content
         private static MidiTrack ParseJsonTrack(string filePath, out string instrumentStr)
         {
             instrumentStr = "harp";
+
             try
             {
                 string jsonContent = File.ReadAllText(filePath);
                 MidiTrack track = new MidiTrack();
 
                 Match titleMatch = Regex.Match(jsonContent, @"""Title""\s*:\s*""([^""]+)""");
-                if (titleMatch.Success) track.Title = titleMatch.Groups[1].Value;
+
+                if (titleMatch.Success)
+                    track.Title = titleMatch.Groups[1].Value;
 
                 Match instMatch = Regex.Match(jsonContent, @"""Instrument""\s*:\s*""([^""]+)""");
+
                 if (instMatch.Success)
                 {
                     track.Instrument = instMatch.Groups[1].Value;
@@ -509,15 +560,25 @@ namespace Skil.Content
 
                 bool isDrum = instrumentStr.ToLowerInvariant().Contains("drum");
                 string pitchKey = isDrum ? "drumPitch" : "pitch";
+
                 string pattern = $@"""delayFrames""\s*:\s*(-?\d+)[\s\S]*?""{pitchKey}""\s*:\s*(-?\d+(?:\.\d+)?)";
+
                 MatchCollection matches = Regex.Matches(jsonContent, pattern);
 
                 foreach (Match m in matches)
                 {
                     if (int.TryParse(m.Groups[1].Value, out int delay) &&
-                        float.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float pVal))
+                        float.TryParse(
+                            m.Groups[2].Value,
+                            NumberStyles.Float,
+                            CultureInfo.InvariantCulture,
+                            out float pVal))
                     {
-                        track.Notes.Add(new MidiNote { delayFrames = delay, pitch = pVal });
+                        track.Notes.Add(new MidiNote
+                        {
+                            delayFrames = delay,
+                            pitch = pVal
+                        });
                     }
                 }
 
